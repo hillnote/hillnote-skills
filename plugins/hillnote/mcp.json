@@ -3,20 +3,7 @@
   "mcpServers": {
     "hillnote": {
       "type": "streamable-http",
-      "url": "https://hillnote.com/mcp",
-      "extensions": {
-        "com.openai": {
-          "auth": {
-            "type": "oauth",
-            "client": {
-              "mode": "dcr"
-            },
-            "baseScopes": [
-              "read_write"
-            ]
-          }
-        }
-      }
+      "url": "https://hillnote.com/mcp"
     }
   }
 }
