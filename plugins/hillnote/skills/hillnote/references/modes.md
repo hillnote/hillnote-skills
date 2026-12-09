@@ -9,7 +9,7 @@ The same Hillnote workspace can be reached four ways. Formats are identical ever
 - **Desktop chat app on that computer, no shell** → Local MCP: the command's operations as tools.
 - **Bulk or structural work on the user's machine** → Files mode, alongside the command.
 
-**Setting it up** happens in Hillnote, **Settings → Connections**. **Configure** next to an agent app in the **Local MCP** card adds this skill and the `hillnote` command (for Claude Desktop: Hillnote's local MCP server). In the **Cloud MCP** card it adds this skill and Cloud MCP to the agent app; for Claude Desktop it opens Claude's own Connectors settings, where the connector also reaches Claude on the phone. An app can be connected both ways — the rule above still decides which route each workspace takes.
+**Setting it up** happens in Hillnote, **Settings → Connections**. **Configure** next to an agent app in the **Local MCP** card adds this skill and the `hillnote` command (for Claude Desktop: Hillnote's local MCP server). In the **Cloud MCP** card it adds this skill and Cloud MCP to the agent app; for Claude Desktop it opens Hillnote's page in Claude's connector directory, where one **Connect** also reaches Claude on the web and the phone. An app can be connected both ways — the rule above still decides which route each workspace takes.
 
 ## CLI — the `hillnote` command
 
@@ -24,7 +24,7 @@ The Local MCP server's operations as a shell command. Same machine, same files, 
 
 ## Remote MCP — hillnote.com/mcp
 
-The cloud server, which Hillnote calls **Cloud MCP**. The user connects it as a remote MCP connector (claude.ai, Claude Desktop, ChatGPT or any MCP client; the Hillnote plugin adds it automatically, and **Settings → Connections → Cloud MCP → Configure** adds it to agent apps on the user's computer) and authorizes via OAuth in the browser.
+The cloud server, which Hillnote calls **Cloud MCP**. The user connects it as a remote MCP connector (in Claude — claude.ai, the desktop and mobile apps — from Hillnote's listing in Claude's connector directory; in ChatGPT or any other MCP client by this URL; the Hillnote plugin adds it automatically, and **Settings → Connections → Cloud MCP → Configure** adds it to agent apps on the user's computer) and authorizes via OAuth in the browser.
 
 - **Only synced workspaces exist here.** A workspace must have been synced from the Hillnote app at least once; otherwise `list_workspaces` won't show it. Remedy: open the app and sync the workspace, then retry.
 - **On the computer that holds the workspace, prefer the `hillnote` command** when you have a shell — see the rule above.
@@ -103,7 +103,9 @@ If it is there, run it by its full path (quote it: the macOS path has a space). 
 
 Merging means keeping every other entry in the file exactly as it was.
 
-**Chat apps without a shell** (claude.ai, the Claude apps, ChatGPT) can't be set up from inside the chat. Give the user the steps: their Connectors settings → add a custom connector → paste `https://hillnote.com/mcp` → sign in to Hillnote. In Claude a connector added once works on every device, the phone included.
+**Chat apps without a shell** (claude.ai, the Claude apps, ChatGPT) can't be set up from inside the chat. Give the user the steps:
+- **Claude:** open `https://claude.ai/directory/hillnote` (or Settings → Connectors → Browse connectors, search "Hillnote") → **Connect** → sign in to Hillnote → **Allow access**. Connected once, it works on every device signed in to that Claude account, the phone included.
+- **Other chat apps:** their Connectors settings → add a custom connector → paste `https://hillnote.com/mcp` → sign in to Hillnote.
 
 **A workspace isn't in Cloud MCP.** It hasn't been synced. Ask the user to open it in Hillnote, click the **Sync** tab in the sidebar, then **Sync this Workspace**; it appears once the upload finishes.
 

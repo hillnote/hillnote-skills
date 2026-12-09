@@ -24,7 +24,7 @@ Both can be on at once: the skill uses the command for workspaces on your comput
 **Hillnote can set up your agent for you.** In **Settings → Connections**, press **Configure** next to your agent app:
 
 - In the **Local MCP** card, it adds this skill and the `hillnote` command, and keeps the skill up to date with each Hillnote release. For Claude Desktop, it sets up Hillnote's local MCP server.
-- In the **Cloud MCP** card, it adds this skill and Cloud MCP. For Claude Desktop, it opens Claude's connector settings, so Hillnote also works in Claude on your phone.
+- In the **Cloud MCP** card, it adds this skill and Cloud MCP. For Claude Desktop, it opens Hillnote's page in Claude's connector directory, so Hillnote also works in Claude on the web and on your phone.
 
 Two other ways exist for setups these don't fit: the [local MCP server](https://hillnote.com/docs/mcp/local-mcp), for desktop chat apps that can't run commands, and direct access to the workspace folder. The skill works out which one your agent has.
 
@@ -54,7 +54,7 @@ On Claude Code 2.1.275 or later, one line does both:
 
 To get updates later, run `claude plugin update hillnote@hillnote-skills`.
 
-For claude.ai and the Claude desktop app, follow the steps at [hillnote.com/claude](https://hillnote.com/claude).
+For claude.ai, the Claude desktop app and the Claude mobile apps, connect Hillnote from [Claude's connector directory](https://claude.ai/directory/hillnote). More at [hillnote.com/claude](https://hillnote.com/claude).
 
 ### ChatGPT and Codex
 

@@ -66,9 +66,87 @@ footer: Acme · Q3 review
 
 ## The two-pass method (non-negotiable)
 
-**Pass 1 — story.** Call `get_slides_story_guide` and follow it: pick a narrative structure (it offers eight — hero's journey, the mountain, sparklines, in-medias-res, etc.), then write the complete deck as plain content. One idea per slide; headlines that tell the story on their own; 3–5 bullets; paragraphs ≤2 sentences; data over claims. **No layout markers, no images, no colours, no `theme:` in this pass.**
+**Pass 1 — story.** Call `get_slides_story_guide` and follow it: pick a narrative structure (it offers eight — hero's journey, the mountain, sparklines, in-medias-res, etc.), then write the complete deck. One idea per slide; headlines that tell the story on their own; 3–5 bullets; paragraphs ≤2 sentences; data over claims. Write each slide in the shape of a named layout where one fits, and put its `~layout-<name>` line first (table below): a deck written this way already looks designed. **That line is the only marker of this pass: no other markers, no images, no colours, no `theme:`.**
 
-**Pass 2 — visuals.** After the user approves the story (or asks for a polished deck outright), call `get_slides_visual_guide` with the deck's path and enhance slides **in batches of 3–5** using targeted `replace_content` edits — preserve every word of the story, add markers/media around it. The remote server's guides are short summaries; this file is the full grammar.
+**Pass 2 — visuals.** After the user approves the story (or asks for a polished deck outright), call `get_slides_visual_guide` with the deck's path and enhance slides **in batches of 3–5** using targeted `replace_content` edits. Check every slide against the named layouts first (keep the lines the story has, fix a slide that does not match its layout's shape, add the line where a slide fits one), then add pictures, charts, diagrams and colour. Preserve every word of the story; you may change how a slide is written so it fits a layout (bold the lead of each point, turn bullets into a numbered list). The remote server's guides are short summaries; this file is the full grammar.
+
+## Named layouts (reach for these first)
+
+Nine kinds of slide have a designed layout. Put one `~layout-<name>` line at the top of the slide and write the content as ordinary markdown; the layout places it. Most slides of a deck fit one, and a slide that fits looks better as that layout than as the same thing built from `~split` and column colours.
+
+| Layout | For | Content it needs |
+|---|---|---|
+| `~layout-stats` | 1–4 headline numbers | A title, then one list; each item starts with its number in bold: `- **41%** less battery` |
+| `~layout-cards` | 2–6 parallel points | A title, then one list; an item's bold lead is the card's heading: `- **Offline maps** Download a region first`. A numbered list numbers the cards 01, 02, 03 |
+| `~layout-steps` | A process or a timeline, 2–6 stages | A title, then one list. Numbered = a process (1, 2, 3 joined by a line). Bullets = a timeline whose bold leads are the dates: `- **2024** Offline maps` |
+| `~layout-compare` | 2–4 things side by side: before/after, options, plans | A title, then one `###` heading per column, each followed by a list or a few lines |
+| `~layout-agenda` | An agenda, a contents slide, a ranked list: 2–8 rows | A title, then one list; an item's bold lead is the row's name, the rest its detail: `1. **What we shipped** 15 min`. A numbered list numbers the rows |
+| `~layout-quote` | Someone's words | A blockquote; the credit is its last line (`> — Maya Chen, trail runner`) or a paragraph after it |
+| `~layout-image` | A point made with one picture | A title, a few lines or a short list, and one image. The picture fills the right half of the slide edge to edge; put the image line above the title to have it on the left instead |
+| `~layout-section` | The slide that opens a part of the deck | A heading. A short line above it is its label (`Part 2`, or just `02`, drawn large); one or two lines may follow |
+| `~layout-statement` | One sentence that carries the slide | A heading (or a single paragraph) and nothing else but short supporting lines |
+
+```markdown
+~layout-section
+
+02
+
+# What changed this year
+
+***
+
+~layout-compare
+
+## Before and after the rewrite
+
+### Before
+
+- First sync took four minutes
+- Maps needed a connection
+
+### After
+
+- First sync takes 70 seconds
+- Maps work offline
+
+***
+
+~layout-steps
+
+## How a route gets to your phone
+
+1. **Plan** Draw the route or import a GPX file.
+2. **Sync** Maps and notes download in the background.
+3. **Walk** Follow it offline.
+
+***
+
+~layout-quote
+
+> I planned the whole trip on the train and never opened the app again until we were on the ridge.
+> — Maya Chen, trail runner
+
+***
+
+~layout-cards
+~color-spruce, sand, terracotta
+
+## What's next
+
+1. **Photo journal** Pin photos to the exact point on the trail.
+2. **Weather alerts** A warning when the forecast changes.
+3. **Group plans** Share a route and see who has it.
+```
+
+- **Choosing between the list layouts:** numbers → `stats`; points that stand side by side → `cards`; things that happen in order → `steps`; short names to scan, with a time or a line each → `agenda`.
+- One short line directly above the title becomes a small label over it. In `stats`, `cards`, `steps` and `agenda`, a paragraph between the title and the list is an intro line; one after the list is a small footnote.
+- **Keep to the shape.** A layout draws only when the slide holds exactly that content. Add a table, a second list, a second image, a fifth stat or a seventh card and the slide is drawn as an ordinary column slide. Split a slide that holds too much.
+- Don't mix a layout with `~split`, `~inline`, `~banner`, `~column…` or `~`. `~bg-` and `~text-` still work. Not on the cover.
+- **Vary them.** Choose the layout from what the slide says, and don't use one layout for every slide. A slide that needs a table, a chart, a diagram, code or two pictures stays an ordinary slide.
+- **`~color-<names>`** (optional, under the layout line) paints the layout. Layouts made of panels take the colours one to a panel, in order (every stat, card, `compare` column or `steps` marker); the others take the first colour for the whole slide (`statement`, `section`, `quote`, `agenda`) or for the text half (`image`). One name paints every panel (`~color-sage`); several, comma-separated, go in order and repeat. Text on a painted panel turns white or black by itself.
+  - Names are Hillnote's palette. Deep: `wine`, `rust`, `spruce`, `forest`, `prussian`, `navy`, `aubergine`, `espresso`, `charcoal`. Mid: `terracotta`, `coral`, `marigold`, `saffron`, `fern`, `sage`, `teal`, `pacific`, `steel`, `denim`, `iris`, `grape`, `copper`, `slate`. Soft: `blush`, `peach`, `sand`, `wheat`, `cream`, `tea`, `seafoam`, `powder`, `sky`, `periwinkle`, `lavender`, `lilac`, `platinum`, `pearl`. A hex value works too; a name that is not a colour leaves that panel as the theme draws it.
+  - Colour is optional: the plain layout already looks finished. Use it when the user asks or the deck has a colour story; one colour per slide, or two or three that sit well together, reused across the deck. One deep colour on every `section` slide gives a deck a colour of its own.
+- An older Hillnote app shows these two lines as plain text. If the user sees `~layout-…` on a slide, they need to update the app.
 
 ## Visual grammar (condensed — prefer the live local guide when available)
 
@@ -97,7 +175,7 @@ Media: `![alt](https://images.unsplash.com/photo-ID?w=1280&h=720&fit=crop)`, wor
 
 1. Don't style the cover slide; it's already styled.
 2. Custom colours only when a slide genuinely needs contrast/emphasis (e.g. one dark statement slide) — for the whole deck's look, use `theme:`.
-3. Never `~split` a single paragraph or one list — only genuinely separate content blocks.
+3. Never `~split` a single paragraph or one list — only genuinely separate content blocks (and when each block is a heading with a few points, `~layout-compare` draws it better).
 4. Not every slide needs decoration; clean text beats clutter.
 5. Help the audience *see* the point — prefer one strong visual (image/chart/diagram) over a wall of text or three fillers.
 
@@ -107,4 +185,4 @@ Read the deck first; keep its separator style and its frontmatter (theme, pagina
 
 ## Review checklist
 
-Story reads from headlines alone · one idea per slide · ≤6 short bullets · chart types fit the data (bar = compare, line = trend, pie = proportion) · markers used sparingly · cover untouched · theme only if asked.
+Story reads from headlines alone · one idea per slide · ≤6 short bullets · every slide that fits a named layout has one (numbers, parallel points, steps, comparisons, agendas, quotes, section openers, big statements, text with one picture) · chart types fit the data (bar = compare, line = trend, pie = proportion) · markers used sparingly · cover untouched · theme only if asked.

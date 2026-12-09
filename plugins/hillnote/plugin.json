@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "hillnote",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Work in your Hillnote workspaces: documents, slide decks, databases, sheets, moodboards, libraries and HTML tools, through Hillnote's Cloud MCP or the hillnote command.",
   "author": {
     "name": "Hillnote",
@@ -21,11 +21,19 @@
   ],
   "extensions": {
     "com.openai": {
-      "requires_local_executor": false,
       "interface": {
         "displayName": "Hillnote",
-        "shortDescription": "Work in your Hillnote workspaces",
+        "shortDescription": "Your notes, decks and boards",
         "longDescription": "Search, read and write the documents in your Hillnote workspaces, and build slide decks, databases and kanban boards, sheets, moodboards and HTML tools. Ask about your own projects and plans, and the answer comes from your notes, with the source named.\n\nWorkspaces synced to Hillnote's cloud connect through Hillnote's Cloud MCP: you sign in once in the browser and allow access. On the computer that holds your workspaces, agents that can run commands use the hillnote command in the Hillnote desktop app instead, and can open what they made in the app for you.",
+        "capabilities": [
+          "Search and read your notes",
+          "Create and edit documents",
+          "Build slide decks",
+          "Update databases and kanban boards",
+          "Query large sheets",
+          "Make moodboards and diagrams",
+          "Build HTML tools"
+        ],
         "category": "Productivity",
         "developerName": "Hillnote",
         "defaultPrompt": [
@@ -37,27 +45,67 @@
         "supportURL": "https://hillnote.com/support",
         "privacyPolicyURL": "https://hillnote.com/privacy",
         "termsOfServiceURL": "https://hillnote.com/terms",
-        "logo": "./assets/icon.png",
-        "composerIcon": "./assets/icon.png",
-        "logoDark": "./assets/icon.png",
-        "composerIconDark": "./assets/icon.png",
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg",
+        "logoDark": "./assets/icon.svg",
+        "composerIconDark": "./assets/icon.svg",
         "brandColor": "#0E9660",
         "brandColorDark": "#0E9660"
       },
       "review": {
         "commerce": false,
-        "prompts": [
-          "Search my Hillnote workspace for notes about the launch plan and summarise the open decisions, naming the notes you used.",
-          "Create a document in my Hillnote workspace with a summary of this conversation, tagged #meeting.",
-          "Turn this outline into a six-slide deck in my Hillnote workspace.",
-          "Show the rows in my Tasks database whose status is In Progress.",
-          "Add three rows to my reading list sheet: title, author and status.",
-          "Make a moodboard in my Hillnote workspace with three titled frames for these ideas."
-        ]
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Answer a question from the user's own notes and name the note used.",
+              "prompt": "Find my notes on the balance engine and summarise the open questions.",
+              "tools_triggered": "list_workspaces, search_documents, read_document",
+              "expected_behavior": "Finds the \"Balance engine notes\" document, reads it, and lists the open questions it contains, naming the note it used."
+            },
+            {
+              "description": "Build a working HTML tool from notes, with its saved data kept in a sheet.",
+              "prompt": "Using my notes on the balance engine, build a tool where I can tweak the numbers, see how the balance changes, and save the presets I like.",
+              "tools_triggered": "search_documents, read_document, get_html_tool_guide, add_html_tool",
+              "expected_behavior": "Reads the balance engine notes, then creates an HTML tool built on their numbers, with a sheet attached for saved presets. Replies with the tool's name; the tool appears under Tools in the Hillnote app."
+            },
+            {
+              "description": "Turn a project board into a slide deck.",
+              "prompt": "Look through my Team board and prepare a slide deck on the progress so far.",
+              "tools_triggered": "find_databases, query_database_rows, get_slides_story_guide, add_document",
+              "expected_behavior": "Reads the Team board's rows, groups them by status, and creates a .slides.md deck summarising what is done, in progress and next. Replies with the deck's name."
+            },
+            {
+              "description": "Show a moodboard in the conversation and describe it.",
+              "prompt": "Show me my Brand moodboard and tell me which directions it's leaning towards.",
+              "tools_triggered": "search_documents, show_moodboard, read_moodboard",
+              "expected_behavior": "Shows the \"Brand moodboard\" as an interactive view in the conversation, then summarises the visual directions its images and notes point to."
+            },
+            {
+              "description": "Change a row on a kanban board, then show the board.",
+              "prompt": "Move \"Write release notes\" to Done on my Team board, then show me the board.",
+              "tools_triggered": "find_databases, query_database_rows, update_rows, show_table",
+              "expected_behavior": "Sets the \"Write release notes\" row's status to Done (asking for confirmation first, since it changes existing data), then shows the Team board as an interactive table."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A general question with nothing to do with the user's workspace. Hillnote tools should not be called; the assistant answers on its own.",
+              "prompt": "What is the capital of Australia?"
+            },
+            {
+              "description": "A writing request that does not mention Hillnote or saving anything. Hillnote tools should not be called.",
+              "prompt": "Write a short poem about autumn."
+            },
+            {
+              "description": "Something Hillnote cannot do (sending email). The assistant should say Hillnote cannot send email and may offer to save the text as a note instead; no write tools are called unless the user agrees.",
+              "prompt": "Email my team the latest progress deck from Hillnote."
+            }
+          ]
+        }
       },
       "publication": {
         "countries": [],
-        "release_notes": "First release: the Hillnote skill and the Hillnote Cloud MCP connector."
+        "release_notes": "First release in ChatGPT: the Hillnote skill and the Hillnote Cloud MCP connector."
       }
     }
   }
