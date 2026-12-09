@@ -2,7 +2,7 @@
 
 Canonical catalog of every Hillnote MCP tool and where it exists. Your client always has the authoritative parameter schemas via the MCP tool list — this file adds availability, ordering, and the gotchas that schemas can't express.
 
-**Legend:** R = remote MCP (hillnote.com/mcp) · L = local MCP (`hillnote-mcp`) · F = achievable with direct file access (Files mode). "F" names the file operation, since Files mode has no Hillnote tools.
+**Legend:** R = remote MCP (hillnote.com/mcp) · L = local MCP (the Hillnote app's local server) · F = achievable with direct file access (Files mode). "F" names the file operation, since Files mode has no Hillnote tools.
 
 **With the `hillnote` command** every L tool is `hillnote raw <tool> --args '{…}'` (the workspace is filled in), and every one has a designed command too — map at the end of this file, usage in `references/cli.md`. On the computer that holds the workspace, prefer the command; use R for workspaces that are only in the cloud (`references/modes.md`).
 
@@ -93,7 +93,7 @@ Canonical catalog of every Hillnote MCP tool and where it exists. Your client al
 | Sync | `push_changes` / `pull_changes` | — | ✓* | — (app syncs) |
 | Sync | `list_conflicts` / `resolve_conflict` | — | ✓* | — |
 
-\* Sync tools appear when the local server runs managed by the Hillnote app; a standalone `hillnote-mcp` may not expose them.
+\* Sync tools appear only when the Hillnote app runs the local server.
 
 Counts to sanity-check a connection: remote lists 72 tools (66 plus 6 view tools such as `show_document`); local lists 84 — 70 file tools + 14 App UI tools (plus the 4 sync tools when app-managed). "app-only" tools serve the remote interactive views — they're listed, but not for you to call.
 

@@ -14,12 +14,10 @@ Symptom → likely cause → what to do. When an error names its own fix (many H
 | `hillnote: command not found` | The command isn't on this shell's PATH | Use `"$HILLNOTE_CLI"` or Hillnote's built-in copy by its full path (`references/modes.md` → Setting things up). For good: ask the user, then Configure in Settings → Connections → Local MCP. `hillnote doctor` explains anything else |
 | Remote: an edit doesn't show in the app yet | Cloud MCP writes the cloud copy; the app pulls it on its next sync | Tell the user it will appear after the sync. For a workspace on this computer, use the `hillnote` command instead — its edits show at once |
 
-## Local MCP setup
+## Local MCP and the `hillnote` command
 
 | Symptom | Likely cause | Remedy |
 |---|---|---|
-| Client can't start the server / "command not found" | `hillnote-mcp` not on PATH or Node < 18 | `npm install -g @hillnote/mcp-server`, Node ≥ 18, then fully restart the MCP client |
-| Config added but no tools | Client didn't reload | Restart the client (e.g. quit and reopen Claude Desktop) |
 | `list_workspaces` empty locally | Hillnote app not installed / has no workspaces yet | Install the app and open a workspace once so it's registered |
 | Local reads hang or time out | Workspace lives in a cloud-streamed folder (Google Drive, OneDrive, iCloud) with files not downloaded | Mark the workspace folder "available offline" / keep downloaded |
 

@@ -9,7 +9,7 @@ The same Hillnote workspace can be reached four ways. Formats are identical ever
 - **Desktop chat app on that computer, no shell** → Local MCP: the command's operations as tools.
 - **Bulk or structural work on the user's machine** → Files mode, alongside the command.
 
-**Setting it up** happens in Hillnote, **Settings → Connections**. **Configure** next to an agent app in the **Local MCP** card adds this skill and the `hillnote` command (for Claude Desktop: Hillnote's local MCP server). In the **Cloud MCP** card it adds this skill and Cloud MCP to the agent app; for Claude Desktop it opens Hillnote's page in Claude's connector directory, where one **Connect** also reaches Claude on the web and the phone. An app can be connected both ways — the rule above still decides which route each workspace takes.
+**Setting it up** happens in Hillnote, **Settings → Connections**. **Configure** next to an agent app in the **Local MCP** card adds this skill and the `hillnote` command. In the **Cloud MCP** card it adds this skill and Cloud MCP to the agent app; for Claude Desktop it opens Hillnote's page in Claude's connector directory, where one **Connect** also reaches Claude on the web and the phone. An app can be connected both ways — the rule above still decides which route each workspace takes.
 
 ## CLI — the `hillnote` command
 
@@ -34,15 +34,10 @@ The cloud server, which Hillnote calls **Cloud MCP**. The user connects it as a 
 - **What's absent here:** media upload, plugin installation, publishing, kanban automation, the trash and the App interface. Offer the app, the `hillnote` command or Files mode for those (exact gaps: SKILL.md table). The database tools are all here; deletes (`delete_document`, `delete_rows`, `delete_column`, `delete_database`) are permanent — no trash.
 - Responses are size-capped and searches/scans are bounded on very large workspaces — use the pagination playbook in `references/tool-reference.md`.
 
-## Local MCP — `hillnote-mcp`
+## Local MCP
 
-A stdio server that reads the Hillnote app's workspace list on the same machine and works on the files directly.
+The Hillnote app's own server on the user's computer, for desktop chat apps that can't run commands. It reads the app's workspace list and works on the files directly. You have it when you see its tools (`read_database`, `read_sheet`, `add_tool_to_doc`); if you don't, use the route you do have.
 
-- **Setup** (public docs at hillnote.com/docs): install the Hillnote app; then either let **Settings → Connections → Local MCP → Configure** set it up (it writes the config for Claude Desktop; for agents that can run commands it sets up the `hillnote` command instead), copy the config shown there into the client, or install with `npm install -g @hillnote/mcp-server` and add to the MCP client config:
-  ```json
-  { "mcpServers": { "hillnote-app": { "command": "hillnote-mcp" } } }
-  ```
-  Requires Node ≥ 18. **Restart the MCP client** (e.g. Claude Desktop) after config changes.
 - **Workspace identifiers** are names or folder paths, not cloud IDs. `list_workspaces` shows what the app knows about.
 - **Writes hit the files immediately** — the running app sees them live.
 - **App interface tools** drive the running app's window: open and scroll documents, jump slides, open databases, sheets and libraries, switch the main view, write to the Notepad, drive Build mode, check a Builds preview, post activity. They need the app open and the user's approval on first use (`references/tool-reference.md` → App interface).
