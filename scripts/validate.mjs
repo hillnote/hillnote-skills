@@ -91,7 +91,7 @@ for (const [rel, urlOf] of MCP_CONFIGS) {
 
 // ── 4. Referenced files ───────────────────────────────────────────────────
 for (const rel of [
-  `${PLUGIN_DIR}/assets/icon.png`,
+  'openai/hillnote/assets/icon.png',
   `${PLUGIN_DIR}/skills`,
   `${PLUGIN_DIR}/README.md`,
   `${PLUGIN_DIR}/LICENSE`,
@@ -100,6 +100,18 @@ for (const rel of [
 ]) {
   if (!existsSync(abs(rel))) fail(`${rel}: missing`);
 }
+
+// Until the organization is Verified, the Claude directory refuses any image or
+// font in the plugin folder (custom plugin icons are a Verified-only feature).
+// The icon lives in openai/hillnote/assets/ for the ChatGPT package instead.
+const IMAGE_OR_FONT = /\.(png|jpe?g|gif|webp|ico|svg|bmp|tiff?|avif|ttf|otf|woff2?|eot)$/i;
+(function walk(dir) {
+  for (const name of readdirSync(abs(dir))) {
+    const rel = `${dir}/${name}`;
+    if (statSync(abs(rel)).isDirectory()) walk(rel);
+    else if (IMAGE_OR_FONT.test(name)) fail(`${rel}: images and fonts can't be in ${PLUGIN_DIR} until the organization is Verified`);
+  }
+})(PLUGIN_DIR);
 
 // ── 5. Skills ─────────────────────────────────────────────────────────────
 // claude.ai's upload rules (same as skill-creator's quick_validate.py).

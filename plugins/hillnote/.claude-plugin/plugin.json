@@ -1,6 +1,6 @@
 {
   "name": "hillnote",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Work in your Hillnote workspaces: documents, slide decks, databases, sheets, moodboards, libraries and HTML tools, through Hillnote's Cloud MCP or the hillnote command.",
   "author": {
     "name": "Hillnote",
@@ -18,7 +18,6 @@
     "kanban",
     "knowledge-base"
   ],
-  "icon": "./assets/icon.png",
   "documentationUrl": "https://hillnote.com/docs/mcp/claude-skill",
   "supportUrl": "https://hillnote.com/support",
   "privacyPolicyUrl": "https://hillnote.com/privacy",
