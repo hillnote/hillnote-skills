@@ -91,7 +91,7 @@ for (const [rel, urlOf] of MCP_CONFIGS) {
 
 // ── 4. Referenced files ───────────────────────────────────────────────────
 for (const rel of [
-  `${PLUGIN_DIR}/assets/icon.svg`,
+  `${PLUGIN_DIR}/assets/icon.png`,
   `${PLUGIN_DIR}/skills`,
   `${PLUGIN_DIR}/README.md`,
   `${PLUGIN_DIR}/LICENSE`,
