@@ -17,6 +17,8 @@ files=(
   "plugins/hillnote/.cursor-plugin/plugin.json"
   "plugins/hillnote/.antigravity-plugin/plugin.json"
   "plugins/hillnote/gemini-extension.json"
+  "claude-directory/hillnote/.claude-plugin/plugin.json"
+  "openai/hillnote/plugin.json"
   ".claude-plugin/marketplace.json"
 )
 

@@ -1,6 +1,6 @@
 {
   "name": "hillnote",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Work in your Hillnote workspaces: documents, slide decks, databases, sheets, moodboards, libraries and HTML tools, through Hillnote's Cloud MCP or the hillnote command.",
   "author": {
     "name": "Hillnote"
@@ -17,6 +17,7 @@
     "kanban",
     "knowledge-base"
   ],
+  "logo": "assets/icon.png",
   "skills": "./skills/",
   "mcpServers": ".mcp.json"
 }

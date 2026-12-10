@@ -12,11 +12,15 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkDirectoryText, DIRECTORY_DIR } from './check-directory-text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN_NAME = 'hillnote';
 const MARKETPLACE_NAME = 'hillnote-skills';
 const PLUGIN_DIR = `plugins/${PLUGIN_NAME}`;
+// The Claude directory plugin (Cloud MCP only) and the ChatGPT package, which
+// reuses its skill. See scripts/check-directory-text.mjs and package-openai.sh.
+const OPENAI_DIR = `openai/${PLUGIN_NAME}`;
 const MCP_URL = 'https://hillnote.com/mcp';
 
 const errors = [];
@@ -40,6 +44,8 @@ const VERSIONED = [
   `${PLUGIN_DIR}/.cursor-plugin/plugin.json`,
   `${PLUGIN_DIR}/.antigravity-plugin/plugin.json`,
   `${PLUGIN_DIR}/gemini-extension.json`,
+  `${DIRECTORY_DIR}/.claude-plugin/plugin.json`,
+  `${OPENAI_DIR}/plugin.json`,
   '.claude-plugin/marketplace.json',
 ];
 const versions = [];
@@ -81,6 +87,8 @@ const MCP_CONFIGS = [
   [`${PLUGIN_DIR}/.mcp.json`, (s) => s?.url],
   [`${PLUGIN_DIR}/mcp.json`, (s) => s?.url],
   [`${PLUGIN_DIR}/gemini-extension.json`, (s) => s?.httpUrl],
+  [`${DIRECTORY_DIR}/.mcp.json`, (s) => s?.url],
+  [`${OPENAI_DIR}/mcp.json`, (s) => s?.url],
 ];
 for (const [rel, urlOf] of MCP_CONFIGS) {
   const j = readJson(rel);
@@ -91,36 +99,43 @@ for (const [rel, urlOf] of MCP_CONFIGS) {
 
 // ── 4. Referenced files ───────────────────────────────────────────────────
 for (const rel of [
-  'openai/hillnote/assets/icon.png',
+  `${OPENAI_DIR}/assets/icon.png`,
+  `${OPENAI_DIR}/README.md`,
+  `${PLUGIN_DIR}/assets/icon.png`,
   `${PLUGIN_DIR}/skills`,
   `${PLUGIN_DIR}/README.md`,
   `${PLUGIN_DIR}/LICENSE`,
+  `${DIRECTORY_DIR}/skills`,
+  `${DIRECTORY_DIR}/README.md`,
+  `${DIRECTORY_DIR}/LICENSE`,
   'README.md',
   'LICENSE',
 ]) {
   if (!existsSync(abs(rel))) fail(`${rel}: missing`);
 }
 
-// Until the organization is Verified, the Claude directory refuses any image or
-// font in the plugin folder (custom plugin icons are a Verified-only feature).
-// The icon lives in openai/hillnote/assets/ for the ChatGPT package instead.
-const IMAGE_OR_FONT = /\.(png|jpe?g|gif|webp|ico|svg|bmp|tiff?|avif|ttf|otf|woff2?|eot)$/i;
-(function walk(dir) {
-  for (const name of readdirSync(abs(dir))) {
-    const rel = `${dir}/${name}`;
-    if (statSync(abs(rel)).isDirectory()) walk(rel);
-    else if (IMAGE_OR_FONT.test(name)) fail(`${rel}: images and fonts can't be in ${PLUGIN_DIR} until the organization is Verified`);
-  }
-})(PLUGIN_DIR);
+// The icon has two copies (the Claude directory plugin may hold none): keep them identical.
+const ICONS = [`${PLUGIN_DIR}/assets/icon.png`, `${OPENAI_DIR}/assets/icon.png`];
+if (ICONS.every((rel) => existsSync(abs(rel))) && !readFileSync(abs(ICONS[0])).equals(readFileSync(abs(ICONS[1])))) {
+  fail(`${ICONS.join(' and ')} differ: copy one over the other`);
+}
+
+// The Claude directory plugin must pass the directory's word-matching policy
+// review (no commands, addresses, images…): scripts/check-directory-text.mjs.
+for (const p of checkDirectoryText([DIRECTORY_DIR])) fail(`directory text: ${p}`);
 
 // ── 5. Skills ─────────────────────────────────────────────────────────────
 // claude.ai's upload rules (same as skill-creator's quick_validate.py).
 const ALLOWED_KEYS = new Set(['name', 'description', 'license', 'allowed-tools', 'metadata', 'compatibility']);
-const skillsRoot = abs(`${PLUGIN_DIR}/skills`);
-const skillDirs = existsSync(skillsRoot)
-  ? readdirSync(skillsRoot).filter((d) => statSync(join(skillsRoot, d)).isDirectory())
-  : [];
-if (skillDirs.length === 0) fail(`${PLUGIN_DIR}/skills: no skills`);
+const SKILL_ROOTS = [`${PLUGIN_DIR}/skills`, `${DIRECTORY_DIR}/skills`];
+const skillDirs = [];
+for (const root of SKILL_ROOTS) {
+  const dirs = existsSync(abs(root))
+    ? readdirSync(abs(root)).filter((d) => statSync(join(abs(root), d)).isDirectory())
+    : [];
+  if (dirs.length === 0) fail(`${root}: no skills`);
+  for (const d of dirs) skillDirs.push([root, d]);
+}
 
 function frontmatter(text) {
   const m = text.match(/^---\n([\s\S]*?)\n---/);
@@ -136,8 +151,8 @@ function frontmatter(text) {
   return out;
 }
 
-for (const dir of skillDirs) {
-  const rel = `${PLUGIN_DIR}/skills/${dir}/SKILL.md`;
+for (const [root, dir] of skillDirs) {
+  const rel = `${root}/${dir}/SKILL.md`;
   if (!existsSync(abs(rel))) { fail(`${rel}: missing`); continue; }
   const fm = frontmatter(readFileSync(abs(rel), 'utf8'));
   if (!fm) { fail(`${rel}: must start with a --- frontmatter block`); continue; }
@@ -167,8 +182,8 @@ function* walk(dir) {
     else yield p;
   }
 }
-if (existsSync(skillsRoot)) {
-  for (const file of walk(skillsRoot)) {
+for (const root of SKILL_ROOTS.map(abs).filter(existsSync)) {
+  for (const file of walk(root)) {
     const lines = readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, i) => {
       for (const [re, what] of FORBIDDEN) {
