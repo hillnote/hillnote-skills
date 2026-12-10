@@ -10,7 +10,7 @@
 // domains and email addresses too), names of settings, credentials, hook or
 // agent files, CLI options, HTML character codes, code that looks like an
 // address (window.top), links that aren't a plain [text](target), and any image
-// or font. Web addresses may stay only in the manifest's link fields and the
+// or font except the listing icon. Web addresses may stay only in the manifest's link fields and the
 // MCP config's url.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, basename } from 'node:path';
@@ -106,6 +106,21 @@ function textProblems(file, text) {
   return out;
 }
 
+// The listing icon is the one image the directory asks for: a square PNG at
+// .claude-plugin/icon.png, 512 to 2048 px a side, under 2 MB, named by the
+// manifest's `icon`. The directory takes it only the first time the plugin is
+// saved or submitted; changing it later doesn't change the listing.
+const LISTING_ICON = '.claude-plugin/icon.png';
+function iconProblems(rel, b) {
+  if (b.length < 24 || b.toString('latin1', 1, 4) !== 'PNG') return [`${rel}: not a PNG`];
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  const out = [];
+  if (w !== h) out.push(`${rel}: ${w}×${h}, must be square`);
+  if (w < 512 || w > 2048) out.push(`${rel}: ${w} px a side, must be 512 to 2048`);
+  if (b.length >= 2 * 1024 * 1024) out.push(`${rel}: ${b.length} bytes, must be under 2 MB`);
+  return out;
+}
+
 export function checkDirectoryText(targets = [DIRECTORY_DIR]) {
   const problems = [];
   for (const t of targets) {
@@ -113,7 +128,11 @@ export function checkDirectoryText(targets = [DIRECTORY_DIR]) {
     if (!existsSync(p)) { problems.push(`${t}: missing`); continue; }
     for (const f of files(p)) {
       const rel = relative(ROOT, f);
-      if (IMAGE_OR_FONT.test(f)) { problems.push(`${rel}: images and fonts are refused until the organization is Verified`); continue; }
+      if (IMAGE_OR_FONT.test(f)) {
+        if (relative(p, f) === LISTING_ICON) problems.push(...iconProblems(rel, readFileSync(f)));
+        else problems.push(`${rel}: the only image allowed is the listing icon at ${LISTING_ICON}`);
+        continue;
+      }
       if (basename(f) === 'LICENSE') continue; // may keep addresses
       const text = readFileSync(f, 'utf8');
       problems.push(...(f.endsWith('.json') ? jsonProblems(rel, text) : textProblems(rel, text)));

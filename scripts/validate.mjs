@@ -114,10 +114,15 @@ for (const rel of [
   if (!existsSync(abs(rel))) fail(`${rel}: missing`);
 }
 
-// The icon has two copies (the Claude directory plugin may hold none): keep them identical.
-const ICONS = [`${PLUGIN_DIR}/assets/icon.png`, `${OPENAI_DIR}/assets/icon.png`];
-if (ICONS.every((rel) => existsSync(abs(rel))) && !readFileSync(abs(ICONS[0])).equals(readFileSync(abs(ICONS[1])))) {
-  fail(`${ICONS.join(' and ')} differ: copy one over the other`);
+// The icon has one copy per package (each must ship inside its own folder): keep them identical.
+const ICONS = [`${PLUGIN_DIR}/assets/icon.png`, `${OPENAI_DIR}/assets/icon.png`, `${DIRECTORY_DIR}/.claude-plugin/icon.png`];
+for (const rel of ICONS.slice(1)) {
+  if (!existsSync(abs(rel))) fail(`${rel}: missing`);
+  else if (existsSync(abs(ICONS[0])) && !readFileSync(abs(ICONS[0])).equals(readFileSync(abs(rel)))) fail(`${rel} differs from ${ICONS[0]}: copy it over`);
+}
+// The Claude directory reads its listing icon only from .claude-plugin/icon.png.
+if (readJson(`${DIRECTORY_DIR}/.claude-plugin/plugin.json`)?.icon !== './.claude-plugin/icon.png') {
+  fail(`${DIRECTORY_DIR}/.claude-plugin/plugin.json: icon must be "./.claude-plugin/icon.png"`);
 }
 
 // The Claude directory plugin must pass the directory's word-matching policy
