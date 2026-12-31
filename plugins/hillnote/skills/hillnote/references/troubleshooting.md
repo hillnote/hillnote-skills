@@ -43,7 +43,7 @@ Symptom → likely cause → what to do. When an error names its own fix (many H
 
 | Symptom | Meaning | Remedy |
 |---|---|---|
-| Write returns `validation.issues` (non-empty) | The written HTML has real problems (unbalanced tags, script syntax, fixed widths, hardcoded colors) | Fix each listed issue with `replace_in_html_file`; don't re-read the file |
+| Write returns `validation.issues` (non-empty) | The tool has errors (unbalanced tags, script syntax) or doesn't fit Hillnote's fixed tool style (own colours or fonts, small text, small buttons, fixed widths…) | It is not finished: fix each listed issue with `replace_in_html_file`, by the line numbers given; no need to re-read the file |
 | `searchText appears N times — ambiguous` | Multiple matches, no disambiguator | Expand `searchText` with surrounding context, or pass `replaceAll: true` / `occurrenceIndex: <n>` |
 | `searchText not found` | Exact-match miss (whitespace, or the text changed) | Use the file sample in the error; read the exact range with `startLine`/`endLine`; copy verbatim |
 | "…is managed automatically and cannot be written/edited" | You targeted `tool_registry.json` or `tool.meta.json` | Those are server-owned — declare sheets with `add_html_tool` (`sheets`) / `attach_tool_sheet`; change description or entry point with `edit_html_tool` |
@@ -57,7 +57,7 @@ Symptom → likely cause → what to do. When an error names its own fix (many H
 | `Row "…" was not found — it may have been renamed or deleted` | The tool used a database row id from before a `title` rename | Re-read `rows()` after renaming and use the new ids |
 | `attach_tool_sheet`/`edit_html_tool`: "tool.meta.json exists but could not be read" | The file timed out (cloud-streamed drive), is mid-sync, or isn't valid JSON | Nothing was written — retry; if it keeps failing, ask the user to check the file. Never overwrite `tool.meta.json` yourself — that drops the tool's sheets |
 | `No sheet named "…"` / `matches N sheets` | A name-only sheet spec found no sheet, or several | Nothing was written — pass `columns` to create it, check names with `list_sheets`/`find_sheets`, or ask the user which one and rename the other |
-| "The hillnote-baseline block … cannot be edited" | `searchText` touched the injected baseline | Override its CSS variables in your own `<style>` instead (e.g. `:root { --radius: 12px }`) |
+| "The hillnote-baseline style … cannot be edited" | `searchText` touched the style Hillnote adds | Change the colour with `data-tone` on `<html>`, or edit your own markup and CSS. In a tool made before the fixed style, override its CSS variables in your own `<style>` |
 | `add_html_tool`: "already exists" | Tool name taken | Edit the existing tool (`replace_in_html_file`) or pick a different `toolName` |
 | Tool doesn't show in the app's ToolForge grid | `registered: false`, or the app hasn't synced/refreshed yet | Harmless — the tile appears from the tool's metadata after the app's next sync/refresh |
 
@@ -76,7 +76,7 @@ Symptom → likely cause → what to do. When an error names its own fix (many H
 
 ## App UI tools (local)
 
-- **"Hillnote app is not running (or its Agent Bridge is disabled)"** — the UI tools (`open_document`, `scroll_to`, `show_slide`, `open_database`, `open_view`, `notepad`, `build_mode`, `check_preview`, `render_moodboard`, …) and their commands (`hillnote open`, `say`, `app …`, `preview check`, `board render` — exit code 4) need the app open on the same machine. Ask the user to open Hillnote (and check Settings → Connections → Agent interface control), then retry. Every file tool still works without it.
+- **"Hillnote app is not running (or its Agent Bridge is disabled)"** — the UI tools (`open_document`, `scroll_to`, `show_slide`, `open_database`, `open_view`, `notepad`, `build_mode`, `check_preview`, `render_moodboard`, the channel tools, …) and their commands (`hillnote open`, `say`, `app …`, `channel …`, `preview check`, `board render` — exit code 4) need the app open on the same machine. Ask the user to open Hillnote (and check Settings → Connections → Agent interface control), then retry. Every file tool still works without it.
 - **"The user declined interface control for this client"** — the user blocked your client in the first-use approval dialog. Don't retry; keep working with file tools and mention they can change it in Hillnote Settings → Connections.
 - **`scroll_to`/`highlight_text` "not found"** — the document changed since you last read it. `read_document` again and use exact current text.
 - **`highlighted: false` with a note** — the scroll worked but the visual pointer didn't persist (the document reloaded mid-flight); call `highlight_text` again if the user still needs it.

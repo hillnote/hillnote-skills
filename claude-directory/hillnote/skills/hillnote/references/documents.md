@@ -55,7 +55,9 @@ Documents may end with a machine-managed section:
 <!-- COMMENTS_SECTION_END -->
 ```
 
-These are user comments managed by the app. Never edit, reformat, or delete anything between the markers; add your content above the section.
+These are people's and assistants' comments, managed by Hillnote. Never edit, reformat, or delete anything between the markers; add your content above the section.
+
+To read or write comments, use `list_comments` and `add_comment` when your connection lists them (`references/assistants.md`). When it doesn't, say so and leave the section alone.
 
 ## Editing workflow
 

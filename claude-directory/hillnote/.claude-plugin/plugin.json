@@ -1,7 +1,7 @@
 {
   "name": "hillnote",
-  "version": "1.0.12",
-  "description": "Work in your synced Hillnote workspaces through Hillnote's Cloud MCP: documents, slide decks, databases and kanban boards, sheets, moodboards, libraries and HTML tools.",
+  "version": "1.0.13",
+  "description": "Work in your Hillnote workspaces: documents, slide decks, databases and kanban boards, sheets, moodboards, libraries and HTML tools. Uses Hillnote's Cloud MCP from any device, and the hillnote command on your own computer.",
   "author": {
     "name": "Hillnote",
     "url": "https://hillnote.com/"

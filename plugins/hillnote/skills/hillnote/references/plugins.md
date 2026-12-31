@@ -94,7 +94,7 @@ Calling a method without its permission throws `Permission denied: <permission>`
 </html>
 ```
 
-The bridge URL is exactly `hillnote-plugin:///bridge.js` (three slashes, served by the host) — never inline it. Loading it twice is safe (idempotent), and `window.hillnote` is frozen — don't patch it. Inline all styles and scripts; external CDNs need the `network` permission and hostname allowlisting. Note: plugins do **not** get the HTML-tool design baseline — style them yourself, including a `prefers-color-scheme` dark block.
+The bridge URL is exactly `hillnote-plugin:///bridge.js` (three slashes, served by the host) — never inline it. Loading it twice is safe (idempotent), and `window.hillnote` is frozen — don't patch it. Inline all styles and scripts; external CDNs need the `network` permission and hostname allowlisting. Note: plugins do **not** get the HTML-tool style — style them yourself, including a `prefers-color-scheme` dark block.
 
 ## The `window.hillnote` API (all async; permission in parens)
 

@@ -47,12 +47,14 @@ A tool reaches only the sheets declared in its `tool.meta.json` (plus, in a Cust
 - **Custom views**: `add_tool_view(toolName | toolPath, database | sheet, viewName?)` appends a view tab of type `tool` (named `viewName`, else the tool's name) to that database/sheet and makes it the open view — every call adds another tab. The tool needn't declare that data: in the view, `hillnote.data()` *is* the view's database/sheet and `rows()` already follows the toolbar's filters, search and sort (the tool's own `filters` narrow further, its `sort` wins; `rows({ ignoreView: true })` for every row); `onChange` also fires when those change. `hillnote.sheet()` / `hillnote.database()` still reach only declared sources, unfiltered. Files mode: append `{ "id": "<unique>", "name": "Cards", "type": "tool", "toolPath": "resources/html/<tool>/index.html", "filters": [], "sorts": [] }` to the `views` in its `database.json` / `sheet.json` — if `views` is empty, put `{ "id": "default", "name": "Table", "type": "table", "filters": [], "sorts": [] }` first or the table view is lost — and set `lastOpenedView` to the new id to open it. Use a Custom view when the user wants their data *shown differently* (a card deck, a chart, a game board) rather than a separate app.
 - **Context**: `await hillnote.ready()`, then `hillnote.context` is `{ surface: 'view' | 'preview' | 'embed' | 'quickmenu', view: { id, name, filters, search, sort } | null, source: { kind, name } | null, theme: 'light' | 'dark' }` (`view` only in a Custom view); `hillnote.onContextChange(cb)` fires when the view's filters/search/sort or the app's light/dark theme change. Every view of a tool shares one `hillnote.settings` — key per-view state by `context.view.id`.
 
-## The injected baseline (know this before writing)
+## The fixed style (know this before writing)
 
-Every `.html` file saved through the tools gets a design-system baseline injected automatically: theme tokens that resolve for light and dark, pre-styled bare elements, a class kit (`.btn`, `.card`, `.toolbar`, …), and an error-reporting bridge. Consequences:
+Every tool wears Hillnote's fixed tool style, added to each `.html` file when it is saved: one colour edge to edge, its pale partner for the drawing and the main button, that button always at the bottom, a frame in a document that is as tall as the tool, ready parts and layouts, line icons, simple charts, sizes that work on a phone, light and dark. You choose the colour (`<html lang="en" data-tone="coffee">`), the content and the drawing. Consequences:
 
-- **Don't write** CSS resets, dark-mode media queries, base typography, scrollbar, or form-control styles — they're provided. Write only tool-specific CSS (full inventory: `references/tool-design.md`).
-- **Reads hide the baseline** as a single `<!-- hillnote-baseline -->` placeholder line. Never edit it — `replace_in_html_file` refuses any `searchText` containing `hillnote-baseline` or `hillnote-error-bridge`. To restyle, override its CSS variables in your own `<style>` (e.g. `:root { --radius: 12px }`).
+- **Don't write** colours, fonts, shadows, CSS resets, dark-mode rules or restyled controls. Write only the few lines of CSS this tool alone needs (parts and colours: `references/tool-design.md`).
+- **Every save is checked against the style.** A tool with anything in `validation.issues` is not finished.
+- **Reads hide the style** as a single `<!-- hillnote-baseline … -->` placeholder line. Never edit it — `replace_in_html_file` refuses any `searchText` that touches it. To change the colour, change `data-tone`.
+- Tools made before this style keep their own look when you edit them, until the user asks for the new one.
 - Runtime errors in a running tool are captured automatically and surfaced to the user in the app's preview panel — don't build error-logging UI into the tool.
 
 ## Build loop
@@ -67,7 +69,7 @@ Every `.html` file saved through the tools gets a design-system baseline injecte
    - Needs at least one `.html` file; fails if the tool already exists (edit it instead, or pick another name).
 4. **Check `validation`, not a read-back.** Every HTML write returns `validation` with an `issues` array:
    - **Empty `issues` ⇒ done.** Do NOT read the file back to verify.
-   - Non-empty ⇒ fix each listed issue with `replace_in_html_file`.
+   - Non-empty ⇒ **not finished**: fix every listed issue with `replace_in_html_file`, then check the new `validation` before you tell the user it is ready.
 5. **Embed** — local MCP: use the returned `markdownLink`, or `add_tool_to_doc(workspacePath, documentPath, toolName, position: "end" | "beginning" | "after:<text>")`. Remote: build `[html:Name](<path>/<entryPoint>)` from the response and insert it with `insert_content`. Files mode: write the link into the document directly. A tool built for a database/sheet usually belongs in a view instead: `add_tool_view`.
 
 ## Editing existing tools
@@ -87,7 +89,7 @@ Every `.html` file saved through the tools gets a design-system baseline injecte
 
 - **Not found**: exact match required. The error includes the file's line count and a content sample — use a shorter unique snippet from it, or read the exact range first.
 - **"appears N times — ambiguous"**: expand `searchText` with surrounding context until unique, or pass `replaceAll: true` / `occurrenceIndex: <n>` (1-based).
-- **"managed automatically"** / baseline refusal: you targeted a reserved file or the injected baseline — see the anatomy and baseline sections above.
+- **"managed automatically"** / "cannot be edited": you targeted a reserved file or the added style — see the anatomy and style sections above.
 
 For a file you wrote cleanly earlier in the session, your own last content is current — go straight to `replace_in_html_file` with a short unique `searchText` instead of re-reading.
 
@@ -99,12 +101,12 @@ In a database or sheet, the **Custom** view type picks a tool (tabs: Your tools 
 
 ## Mode notes
 
-The tool surface is identical on remote and local MCP (local takes `workspacePath` and adds `add_tool_to_doc` / `edit_html_tool`). In Files mode, write the folder and files directly and include a `tool.meta.json` so the tool shows in the app — but note the design baseline is injected only by MCP/app writes, so a hand-written file must carry its own complete styling (see the Files-mode caveat in `references/tool-design.md`). Tools and Custom views run only in the Hillnote desktop app; the web app shows "HTML tools run in Hillnote for desktop." in their place.
+The tool surface is identical on remote and local MCP (local takes `workspacePath` and adds `add_tool_to_doc` / `edit_html_tool`). In Files mode, write the folder and files directly and include a `tool.meta.json` so the tool shows in the app — then run `hillnote tool check <tool>`: the style is added only when a tool is saved through MCP, the `hillnote` command or the app (see the Files-mode caveat in `references/tool-design.md`). Tools and Custom views run only in the Hillnote desktop app; the web app shows "HTML tools run in Hillnote for desktop." in their place.
 
 ## Don'ts
 
 - Don't point `write_html_file` / `replace_in_html_file` at documents — they only accept `resources/html/` paths (the error names the right tool to use instead).
-- Don't write dark-mode media queries or hardcode status colors — baseline theming handles it, and validation flags hardcoded hex.
+- Don't write colours, fonts or dark-mode rules — the style has them, and the check flags your own.
 - Don't read a file back after a clean `validation` — trust it.
 - Don't build an HTML tool where a database (rows, views) or a plain document is the right shape — tools are for *interaction*; the records they keep belong in a Sheet.
 - Don't persist with `localStorage` / `sessionStorage` / IndexedDB / cookies — they reset in the tool sandbox. Use a declared Sheet and `hillnote.settings`.

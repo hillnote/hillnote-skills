@@ -3,8 +3,9 @@
 #   ./scripts/package-openai.sh [out.zip]
 # The package is openai/hillnote (manifest with the directory listing and review
 # fields, mcp.json with OpenAI's sign-in settings, the icon, a README) plus the
-# Cloud-MCP-only skill from claude-directory/hillnote: ChatGPT, like the Claude
-# directory, reaches Hillnote only through Cloud MCP.
+# skill: its own Cloud-MCP-only SKILL.md, and the guides it shares with
+# claude-directory/hillnote, without the one for the `hillnote` command (ChatGPT
+# reaches Hillnote only through Cloud MCP).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -19,6 +20,8 @@ trap 'rm -rf "$stage"' EXIT
 cp "$openai/plugin.json" "$openai/mcp.json" "$openai/README.md" "$cloud/LICENSE" "$stage/"
 cp -RL "$openai/assets" "$stage/assets"
 cp -RL "$cloud/skills" "$stage/skills"
+rm "$stage/skills/hillnote/references/command-line.md"
+cp "$openai/skills/hillnote/SKILL.md" "$stage/skills/hillnote/SKILL.md"
 find "$stage" -name '.DS_Store' -delete
 
 mkdir -p "$(dirname "$out")"

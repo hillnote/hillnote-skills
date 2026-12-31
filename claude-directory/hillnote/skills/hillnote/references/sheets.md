@@ -8,6 +8,7 @@ A Hillnote sheet is a **folder inside `documents/`** holding a `sheet.json` conf
 
 - **Tools:** full row CRUD. `find_sheets` → `get_sheet` → `query_sheet_rows` to read; `add_sheet_rows` / `update_sheet_rows` / `delete_sheet_rows` / `create_sheet` to write. To show a sheet to the user in the conversation, use `show_table`. Writes are refused over 10MB of CSV and reads over 25MB — at that size, tell the user to work in the Hillnote app.
 - Sheets can be huge. **Never read everything** — filter/search and paginate (default 50 rows per page, max 200).
+- A cell can hold a formula: you read its result, and writing over it replaces the formula (*Formulas in cells*, below).
 
 ## sheet.json
 
@@ -48,17 +49,44 @@ A Hillnote sheet is a **folder inside `documents/`** holding a `sheet.json` conf
 
 `create_sheet` / `add_html_tool` accept loose type names too (`boolean` → checkbox, `tags` → multiselect, `dropdown` → select, `integer` → number …) and store the canonical type. Rows written with `add_sheet_rows` / `update_sheet_rows` / `hillnote.sheet()` are coerced to the column's type, and a select/multiselect/status value that isn't an option yet is added to the column's options (with a colour).
 
+## Formulas in cells
+
+A cell whose text starts with `=` is a formula, as in a spreadsheet. An address counts the sheet as it is stored, not as a view shows it: **row 1 is the heading row** (the first row of data is row 2) and **column A is the first column**.
+
+**Writing one:** set the cell to the text with `add_sheet_rows`, `update_sheet_rows` or the seed rows of `create_sheet`. Title, text, number, date, datetime, url and email cells can hold one. Anywhere else (a checkbox, a select) it is refused and nothing is written.
+
+| To read | Write | |
+|---|---|---|
+| this row's own cells, by heading | `={Price}*{Qty}` | The same text works in every row and survives rows being added or deleted: use it for a per-row sum |
+| cells by address | `=B2*C2`, `=SUM(D2:D40)` | Dollar signs fix a row or column, as in a spreadsheet |
+| everything above, in this column | `=SUM(ABOVE)` | A total row |
+
+Functions: `SUM AVERAGE MIN MAX COUNT COUNTA MEDIAN PRODUCT COUNTIF SUMIF AVERAGEIF` · `ROUND ROUNDUP ROUNDDOWN ABS INT FLOOR CEILING MOD POWER SQRT` · `IF IFS AND OR NOT ISBLANK ISNUMBER IFERROR` · `CONCAT LEN UPPER LOWER TRIM LEFT RIGHT MID FIND CONTAINS SUBSTITUTE EXACT FIXED TEXT VALUE` · `TODAY NOW DATE YEAR MONTH DAY HOUR MINUTE WEEKDAY DAYS DATEDIF DATEADD FORMAT_DATE`; `&` joins text. A name that isn't in this list isn't a function here.
+
+**Read the result of the write.** It lists every formula written as `formulas: [{ cell, formula, result }]`, with `formulaCount`, and `formulaErrors` when any went wrong. Two things go wrong:
+
+- `storedAs: "text"` with an `error`: the text isn't a formula (a typo, a function that doesn't exist), so the cell shows the text itself. Correct it and write it again.
+- A `result` that is an error code: `#REF!` (an address outside the sheet, or a deleted row), `#CYCLE!` (it reads itself), `#NAME?` (no column under that heading), `#DIV/0!`, `#VALUE!`, `#N/A`, `#ERROR!`.
+
+`add_sheet_rows` also returns `firstRow`, the row number of the first row it added. Before adding, the next row of a sheet with N rows is N + 2.
+
+**Reading:** `query_sheet_rows` returns a formula cell as its **result**, and filters, search and sort use results. `formulas` in the response names those cells on the page with what is written in them; `showFormulas: true` returns the formulas instead of the results. Never write a result back into such a cell: that replaces the formula.
+
+**Deleting rows** rewrites the formulas that stay, so each still reads the cells it read. One that read a deleted row becomes `#REF!`, and the result says how many (`formulasRewritten`, `formulasBroken`).
+
+A **Formula column** (`"type": "formula"` in `sheet.json`: one expression for every row, set in the app) is something else. Its values are worked out, never stored, and its cells can't be written.
+
 Kanban boards work on sheets as on databases; board automation is set up in the Hillnote desktop app, not through these tools.
 
 ## Recipes
 
 **Query/report** — `find_sheets(workspace)` → `get_sheet(workspace, sheetPath)` for column ids → `query_sheet_rows(workspace, sheetPath, search?, filters?, sort?, startRow?, maxRows?)`. Filter operators: `equals | notEquals | contains | greaterThan | greaterThanOrEqual | lessThan | lessThanOrEqual | isEmpty | isNotEmpty`. Filters are ANDed; page on `hasMore`/`totalRows`.
 
-**Bulk-add rows** — `add_sheet_rows(workspace, sheetPath, rows)` where each row is an object keyed by **column id** (e.g. `{ "title": "Acme", "mrr": 99 }`); returned `ids` are the new rows' ids.
+**Bulk-add rows** — `add_sheet_rows(workspace, sheetPath, rows)` where each row is an object keyed by **column id** (e.g. `{ "title": "Acme", "mrr": 99 }`); returned `ids` are the new rows' ids. A value may be a formula (`"total": "={Price}*{Qty}"`).
 
-**Update rows** — `update_sheet_rows(workspace, sheetPath, updates, options)` with `updates` keyed by column id and `options.ids` (row ids from a query — preferred) or `options.where: { column, value }` (case-insensitive equality, updates **every** match).
+**Update rows** — `update_sheet_rows(workspace, sheetPath, updates, options)` with `updates` keyed by column id and `options.ids` (row ids from a query — preferred) or `options.where: { column, value }` (case-insensitive equality on what the cell shows, updates **every** match).
 
-**Delete rows** — `delete_sheet_rows(workspace, sheetPath, ids, confirm: true)` — blocked without `confirm`; ask the user first. Deletes are permanent (there is no trash).
+**Delete rows** — `delete_sheet_rows(workspace, sheetPath, ids, confirm: true)` — blocked without `confirm`; ask the user first. Deletes are permanent (there is no trash). Formulas in the rows that stay keep reading the same cells.
 
 **Create a sheet** — `create_sheet(workspace, name, columns, rows?, folderPath?)` with columns like `[{ "name": "Customer" }, { "name": "MRR", "type": "number" }]` — the first entry becomes the title column; seed `rows` may be keyed by column id or name. Fails if the folder already exists. **For an HTML tool's records, don't call `create_sheet`** — declare the sheet on the tool (next recipe).
 

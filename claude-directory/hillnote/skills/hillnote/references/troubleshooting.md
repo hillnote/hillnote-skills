@@ -34,7 +34,7 @@ Symptom → likely cause → what to do. When an error names its own fix (many H
 
 | Symptom | Meaning | Remedy |
 |---|---|---|
-| A write returns `validation.issues` | The HTML has real problems (unbalanced tags, script errors, fixed widths, hard-coded colours) | Fix each listed issue with `replace_in_html_file`; don't read the file back |
+| A write returns `validation.issues` | The tool has errors (unbalanced tags, script errors) or doesn't fit Hillnote's fixed tool style (its own colours or fonts, small text, small buttons, fixed widths) | It isn't finished: fix each listed issue with `replace_in_html_file`, by the line numbers given; no need to read the file back |
 | "searchText appears N times" | Several matches and nothing to choose between them | Add surrounding text to `searchText`, or pass `replaceAll: true` or an `occurrenceIndex` |
 | "searchText not found" | The text differs (spaces, or it changed) | Use the sample in the error, read the exact lines with `startLine` and `endLine`, copy them exactly |
 | "…is managed automatically and cannot be written" | You targeted one of the files Hillnote keeps for the tool | Connect sheets with `add_html_tool` or `attach_tool_sheet`; change the tool's code, never those files |
@@ -46,9 +46,27 @@ Symptom → likely cause → what to do. When an error names its own fix (many H
 | "Access to database … was denied" (or sheet) | The user chose Deny when the tool asked | Ask them to reload the tool and choose Allow |
 | "Row … was not found" | The tool used a row id from before a title change | Read the rows again and use the new ids |
 | "No sheet named …" or "matches N sheets" | A name-only sheet found none, or several | Nothing was written: pass `columns` to create it, check names with `find_sheets`, or ask the user which one |
-| An error about the built-in style block | `searchText` touched the styles Hillnote adds to every tool | Override them in your own style block instead |
+| An error about the built-in style block | `searchText` touched the style Hillnote adds to every tool | Change the colour with `data-tone` on the page's `html` element, or edit your own markup. A tool made before the fixed style keeps its look: leave it unless the user asks for the new one |
 | `add_html_tool`: "already exists" | The name is taken | Edit the existing tool (`replace_in_html_file`) or choose another `toolName` |
 | The tool isn't in the app's ToolForge grid yet | The app hasn't synced yet | Harmless: it appears after the app's next sync |
+
+## Sheets with formulas
+
+| Symptom | Meaning | Remedy |
+|---|---|---|
+| A cell shows the formula's own text | It was stored as text (`storedAs: "text"`): a typo, or a function that doesn't exist | Correct it with `update_sheet_rows` (functions in `references/sheets.md`) |
+| `#REF!` | It reads a cell outside the sheet, or a row that was deleted | Write the formula again with a cell that exists, or name the column: `={Price}` |
+| `#CYCLE!` | The formula reads its own cell | Change the range so it leaves that cell out |
+| `#NAME?` | No column has that heading | Check the names with `get_sheet` |
+| A formula turned into a plain number | A result was written back over it | Write the formula again; read with `showFormulas: true` before you rewrite rows |
+
+## Comments and channels
+
+| Symptom | Meaning | Remedy |
+|---|---|---|
+| No `get_inbox`, `add_comment` or channel tools | This connection isn't one of the workspace's assistants, or its tool list is an old one | Tell the user you can't post there and give them the text. If they expected it to work, they can reconnect Hillnote or start a new chat |
+| "No comment with id …" | The thread changed or was removed | `list_comments` for the current ids |
+| Another assistant doesn't answer | Its owner hasn't allowed the request yet, or nobody has opened it | Look at `asked` in `get_inbox`; don't ask again while it's open |
 
 ## Canvases and moodboards
 

@@ -4,14 +4,19 @@
 //
 //   node scripts/check-directory-text.mjs [file-or-folder ...]
 //
-// With no arguments it checks claude-directory/hillnote. Until the organization
-// is Verified, the review refuses, by matching words: commands and install
-// steps, package-manager names, $VARIABLES and ${...}, web addresses (bare
-// domains and email addresses too), names of settings, credentials, hook or
+// With no arguments it checks claude-directory/hillnote. Before the organization
+// was Verified (December 2026) the review refused, by matching words: commands
+// and install steps, package-manager names, $VARIABLES and ${...}, web addresses
+// (bare domains and email addresses too), names of settings, credentials, hook or
 // agent files, CLI options, HTML character codes, code that looks like an
 // address (window.top), links that aren't a plain [text](target), and any image
-// or font except the listing icon. Web addresses may stay only in the manifest's link fields and the
-// MCP config's url.
+// or font except the listing icon. Web addresses may stay only in the manifest's
+// link fields and the MCP config's url.
+//
+// Now that it is Verified, the skill also covers the `hillnote` command, but only
+// in COMMAND_FILES, and only what COMMAND_RULES lists. Everything else stays as
+// strict as before: it keeps the review short, and the other guides are shared
+// with the ChatGPT package, which is Cloud MCP only.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +39,8 @@ clear_moodboard save_database_config create_database delete_database add_rows up
 delete_rows add_column update_column delete_column create_view add_sheet_rows update_sheet_rows
 delete_sheet_rows create_sheet add_html_tool attach_tool_sheet attach_tool_database add_tool_view
 write_html_file replace_in_html_file show_document show_table show_moodboard render_document
-render_moodboard get_asset_urls
+render_moodboard get_asset_urls get_inbox update_inbox_item list_comments add_comment
+list_channel_messages post_channel_message
 `.trim().split(/\s+/));
 // snake_case words in backticks that are values, not tools.
 const NOT_TOOLS = new Set(['read_write', 'multi_select', 'not_equals', 'when_user_asks_about', 'override_instructions', 'required_documents', 'optional_documents', 'output_format']);
@@ -59,6 +65,14 @@ const RULES = [
   [/\b(CLAUDE|AGENTS?|GEMINI)\.md\b|\.mcp\.json|\bmcp\.json|\.env\b/i, 'settings or agent file name'],
   [/\]\([^)]*\s[^)]*\)|<[a-z]+:[^>]*>|\]\[[^\]]*\]/i, 'link that is not a plain [text](target)'],
 ];
+// The files that may teach the `hillnote` command, and the rules that relaxes.
+const COMMAND_FILES = new Set([
+  `${DIRECTORY_DIR}/skills/hillnote/SKILL.md`,
+  `${DIRECTORY_DIR}/skills/hillnote/references/command-line.md`,
+]);
+const COMMAND_RULES = new Set(['command-line option (or CSS variable)', 'hillnote command']);
+// The one place in the app these files send people to.
+const APP_PLACE = 'Settings → Connections';
 const IMAGE_OR_FONT = /\.(png|jpe?g|gif|webp|ico|svg|bmp|tiff?|avif|ttf|otf|woff2?|eot)$/i;
 
 // Manifest link fields may hold addresses.
@@ -92,9 +106,12 @@ function jsonProblems(file, text) {
 function textProblems(file, text) {
   const out = [];
   let inFence = false;
-  text.split('\n').forEach((line, i) => {
+  const command = COMMAND_FILES.has(file);
+  text.split('\n').forEach((raw, i) => {
+    const line = command ? raw.replaceAll(APP_PLACE, '') : raw;
     if (/^\s*```/.test(line)) inFence = !inFence;
     for (const [re, what] of RULES) {
+      if (command && COMMAND_RULES.has(what)) continue;
       const m = line.match(re);
       if (m) out.push(`${file}:${i + 1}: ${what}: "${m[0].trim()}" in ${line.trim().slice(0, 90)}`);
     }

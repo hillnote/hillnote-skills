@@ -123,10 +123,10 @@ The script also accepts `major`, `minor`, or an explicit version like `1.1.0`.
 The repo holds three packages, all at the same version:
 
 - `plugins/hillnote`: the full plugin, whose skill covers Cloud MCP, the `hillnote` command, the local server and workspace files. Claude Code, Codex, Cursor, Gemini CLI and Antigravity install it, and hillnote.com ships its skill.
-- `claude-directory/hillnote`: the version submitted to Claude's plugin directory. Its skill covers Cloud MCP only, and its text must pass the directory's policy review, which refuses commands, web addresses, settings and credential words, and images. `node scripts/check-directory-text.mjs` runs the same kind of check, and `validate.mjs` runs it too.
-- `openai/hillnote`: the listing for OpenAI's plugin directory. `./scripts/package-openai.sh` zips it with the Cloud-MCP-only skill from `claude-directory/hillnote` into `dist/hillnote-openai.zip`.
+- `claude-directory/hillnote`: the version in Claude's plugin directory. Its skill covers Cloud MCP and the `hillnote` command, and its text must pass the directory's policy review. Commands may appear only in its `SKILL.md` and `references/command-line.md`; web addresses, credential words, package managers and images stay out of the text everywhere. `node scripts/check-directory-text.mjs` checks this, and `validate.mjs` runs it too.
+- `openai/hillnote`: the listing for OpenAI's plugin directory. It has its own Cloud-MCP-only `SKILL.md` and shares the other guides in `claude-directory/hillnote`. `./scripts/package-openai.sh` zips them, without the guide to the command, into `dist/hillnote-openai.zip`.
 
-A change to the skill usually belongs in both skills: the full one in `plugins/hillnote` and the cloud one in `claude-directory/hillnote`.
+A change to the skill usually belongs in both skills: the full one in `plugins/hillnote` and the directory one in `claude-directory/hillnote` (and a change to the directory one's `SKILL.md` in `openai/hillnote/skills` too).
 
 Gemini CLI installs from the latest GitHub release, so publish a release for each version, tagged with the version number (for example `v1.0.1`). The `Gemini release archive` workflow then attaches `hillnote-gemini.tar.gz`, which has real copies of the skills. Don't attach other files to a release: Gemini CLI only picks a file when there is exactly one, and otherwise falls back to the source archive, which has no Gemini manifest. To build the archive locally, run `./scripts/package-gemini.sh`.
 

@@ -4,7 +4,7 @@ Your client has every tool's full parameter schema. This file adds what a schema
 
 **Every tool takes `workspace`** = a workspace ID from `list_workspaces`. Never guess one, and never pass a workspace's name.
 
-**Counting tools:** Hillnote's connector lists 72. Three of them (`render_document`, `render_moodboard`, `get_asset_urls`) only serve the views that `show_document`, `show_table` and `show_moodboard` open; they're listed, but not for you to call.
+**Counting tools:** Hillnote's connector lists 72, and up to six more (`get_inbox`, comments and channels) when the connection is one of the workspace's assistants. Three of the 72 (`render_document`, `render_moodboard`, `get_asset_urls`) only serve the views that `show_document`, `show_table` and `show_moodboard` open; they're listed, but not for you to call.
 
 **Read-only access:** the user's sign-in allows either read only or read & write. On read only, every write fails with "Write access required". Retrying won't help: the user reconnects Hillnote and allows read & write.
 
@@ -18,6 +18,11 @@ Your client has every tool's full parameter schema. This file adds what a schema
 - `move_document(workspace, documentId or documentIds (up to 25), targetFolder?)`: leave out `targetFolder` for the top level. A move that would land on another document's path is skipped with an error for that item, never an overwrite.
 - `rename_document` changes the title, the file name and the registry entry. Renaming onto another document's name is refused. For database rows, use the database tools (a row's file name is its title).
 - `delete_document`: confirm with the user and check the ID against `read_registry` first. **Deletes are permanent** here, `delete_rows` and `delete_database` included; there is no trash. In apps that support it, Hillnote first asks the user to confirm in a prompt of its own. A result starting "Nothing was deleted" means they declined or closed it: tell them, and don't retry unless they ask.
+
+## People, comments and channels
+
+- `list_collaborators(workspace)`: who can see or edit the workspace: the owner, collaborators and pending invites. For an assistant connection it also lists other people's assistants (`assistants`), with the `mention` that asks each one.
+- `get_inbox`, `update_inbox_item`, `list_comments`, `add_comment`, `list_channel_messages`, `post_channel_message`: listed only when the connection is one of the workspace's assistants. How to use them, and what counts as a request to you: `references/assistants.md`.
 
 ## Search
 
@@ -48,9 +53,10 @@ Guards on every write (each error says how to retry):
 
 Large datasets: one table of rows per sheet, built for tens of thousands of rows. Details in `references/sheets.md`.
 
-- Reads: `find_sheets(workspace)` → `get_sheet(workspace, sheetPath)` (columns and `rowCount`) → `query_sheet_rows(workspace, sheetPath, search?, filters?, sort?, startRow?, maxRows?)`, 50 by default, up to 200 per page; loop while `hasMore`.
+- Reads: `find_sheets(workspace)` → `get_sheet(workspace, sheetPath)` (columns and `rowCount`) → `query_sheet_rows(workspace, sheetPath, search?, filters?, sort?, startRow?, maxRows?, showFormulas?)`, 50 by default, up to 200 per page; loop while `hasMore`.
 - Filter operators: `equals | notEquals | contains | greaterThan | greaterThanOrEqual | lessThan | lessThanOrEqual | isEmpty | isNotEmpty`. These are **not** the database forms (`gt`, `lt`).
-- Writes: `add_sheet_rows(workspace, sheetPath, rows)` with rows keyed by **column id** (the new row ids come back); `update_sheet_rows(workspace, sheetPath, updates, options)` where `options` holds `ids` (preferred, from a query) or a `where`; `delete_sheet_rows(workspace, sheetPath, ids, confirm: true)`, refused without `confirm`; `create_sheet(workspace, name, columns, rows?, folderPath?)`, where the first column is always the title, refused if the folder exists.
+- Writes: `add_sheet_rows(workspace, sheetPath, rows)` with rows keyed by **column id** (the new row ids and `firstRow` come back); `update_sheet_rows(workspace, sheetPath, updates, options)` where `options` holds `ids` (preferred, from a query) or a `where`; `delete_sheet_rows(workspace, sheetPath, ids, confirm: true)`, refused without `confirm`; `create_sheet(workspace, name, columns, rows?, folderPath?)`, where the first column is always the title, refused if the folder exists.
+- **Formulas:** a value that starts with `=` writes one, and the result says what it comes to (`formulas`, `formulaErrors`). A cell that holds one reads as its result. Grammar and functions: *Formulas in cells* in `references/sheets.md`.
 - Every row returned has a stable `id`: target updates and deletes with it. Sheets can be very large, so always filter or search and page; never read everything.
 - Very large sheets are refused here (writes over 10 MB, reads over 25 MB). That scale belongs in the Hillnote app.
 
@@ -106,12 +112,14 @@ Guards: the board must already exist (`add_document` with a `.moodboard.md` titl
 
 Small interactive pages that live in the workspace and appear in the Hillnote app's ToolForge grid.
 
-- `get_html_tool_guide()`: **read before building or restyling one.** It is the live design and build guide: the built-in styles, how a tool reads and saves data, and the rules every tool must meet.
+- `get_html_tool_guide()`: **read before building or restyling one.** It is the live design and build guide: the fixed tool style and its parts, how a tool reads and saves data, and the rules every tool must meet.
+- **The style is fixed.** Hillnote adds it when the tool is saved. Pick a colour with `data-tone` on the page's `html` element, build with the guide's parts, and write no colours, fonts, shadows or base styles of your own.
+- `list_html_tools(workspace, category?)`: the tools already in a workspace. Look here before building something the user may already have.
 - `add_html_tool(workspace, toolName, files, description?, glyph?, category?, sheets?, databases?)`: create the whole tool in **one** call. `files` is a list of `{ filename, content, isEntryPoint? }` with at least one `.html` file. `toolName` and `category` use letters, numbers, underscores and hyphens only. Always set `glyph` (the tile's emoji) and `description` (its subtitle, up to 500 characters). Refused if the tool already exists: edit it instead, or pick another name.
 - **A tool keeps its records in a sheet, never in browser storage** (that resets in the sandbox). `sheets: [{ name, columns? }]` (up to 20): with `columns`, a new sheet is made for the tool in the workspace's Tools folder; with a name only, it connects the one existing sheet of that name, and the user approves access once in the app. `databases: [{ name }]` connects existing databases only (never created). One sheet or database may carry `primary: true` to be the tool's main data. The response gives each sheet's path and column ids.
 - `attach_tool_sheet(workspace, toolName, sheet, category?)` and `attach_tool_database(workspace, toolName, database, category?)`: the same connections for a tool that already exists. If the tool's details can't be read, the error says nothing was written: retry.
 - `add_tool_view(workspace, toolName, database or sheet, viewName?, category?)`: makes the tool a Custom view tab of that database or sheet (pass exactly one). It grants nothing: the user approves the tool's access in the app the first time the view opens. For a tool built around one database or sheet, a view usually fits better than a link in a document.
-- **Every HTML write returns `validation.issues`.** Empty means verified: don't read the file back. Otherwise fix each listed issue with `replace_in_html_file`.
+- **Every HTML write is checked against the style and returns `validation.issues`.** Empty means verified: don't read the file back. Otherwise the tool is not finished: fix every issue with `replace_in_html_file` before you say it's ready.
 - Change a tool: `get_html_tool` (`listOnly: true` first for big tools) → `read_html_file` (`startLine`, `endLine`; returns `totalLines`) → `replace_in_html_file` (`searchText`, `replaceText`, optional `replaceAll` or `occurrenceIndex`) for targeted edits, `write_html_file` only to rewrite a whole file. The tool's own details file, the tool list and the injected style block are managed by Hillnote and refused as targets.
 - These tools only accept files inside the workspace's HTML tools folder, never documents.
 - To put a tool in a document, insert a link with `insert_content`: the link text is `html:` followed by the tool's name, and the target is the tool's entry file path from the `add_html_tool` result.

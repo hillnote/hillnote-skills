@@ -22,6 +22,35 @@ The **last CSV column, `_hnid`**, holds each row's stable id (`r_` + a UUID). It
 
 Edits merge, not overwrite: Hillnote 3-way merges `data.csv` row-by-row (within seconds if the sheet is open, otherwise on its next open). Cells changed only in the app keep their values; a cell changed in **both** places resolves to the file's version, with the app-side value kept in a review panel for the user.
 
+## Formulas in cells
+
+A cell whose text starts with `=` is a formula, as in a spreadsheet. `data.csv` stores the formula's text and nothing else; the result is worked out wherever the sheet is shown. An address counts the sheet as it is stored, not as a view shows it: **row 1 is the heading row** (the first row of data is row 2) and **column A is the first column** in `sheet.json`.
+
+**Writing one** — set the cell to the text with any tool that writes rows (`add_sheet_rows`, `update_sheet_rows`, the seed rows of `create_sheet`, `hillnote sheet add` / `edit`). Title, text, number, date, datetime, url and email cells can hold one; a formula sent to any other cell (a checkbox, a select…) is refused and nothing is written.
+
+| To read | Write | |
+|---|---|---|
+| this row's own cells, by heading | `={Price}*{Qty}` | The same text works in every row and survives rows being added or deleted: use it for a per-row sum |
+| cells by address | `=B2*C2`, `=SUM(D2:D40)`, `=$D$2` | |
+| everything above, in this column | `=SUM(ABOVE)` | A total row |
+
+Functions: `SUM AVERAGE MIN MAX COUNT COUNTA MEDIAN PRODUCT COUNTIF SUMIF AVERAGEIF` · `ROUND ROUNDUP ROUNDDOWN ABS INT FLOOR CEILING MOD POWER SQRT` · `IF IFS AND OR NOT ISBLANK ISNUMBER IFERROR` · `CONCAT LEN UPPER LOWER TRIM LEFT RIGHT MID FIND CONTAINS SUBSTITUTE EXACT FIXED TEXT VALUE` · `TODAY NOW DATE YEAR MONTH DAY HOUR MINUTE WEEKDAY DAYS DATEDIF DATEADD FORMAT_DATE`; `&` joins text. A name that is not in this list is not a function here.
+
+**Read the result of the write.** It lists every formula written: `formulas: [{ cell, formula, result }]`, `formulaCount`, and `formulaErrors` when any went wrong (the command prints a `formula …` line for each on stderr). Two things go wrong:
+
+- `storedAs: "text"` with an `error` — the text is not a formula (a typo, a function that does not exist), so the cell shows the text itself. Correct it and write it again.
+- a `result` that is an error code — `#REF!` (an address outside the sheet, or a deleted row), `#CYCLE!` (it reads itself), `#NAME?` (no column under that heading), `#DIV/0!`, `#VALUE!`, `#N/A`, `#ERROR!`.
+
+`add_sheet_rows` also returns `firstRow`, the row number of the first row it added, for a formula that names the new rows by address. Before adding, the next row of a sheet with N rows is N + 2.
+
+**Reading** — every tool and the command return a formula cell as its **result** (an error as its code), and filters, search, sort and `options.where` use results. `formulas` in a read names the formula cells of the page, `{ cell, id, column, formula }`; `showFormulas: true` (`hillnote sheet rows --formulas`) returns what is written instead. Do not write a result back into such a cell: that replaces the formula.
+
+**Deleting rows** rewrites the formulas that stay, so each still reads the cells it read; one that read a deleted row becomes `#REF!`, and the result says how many (`formulasRewritten`, `formulasBroken`).
+
+**Files** see the text only, and nothing is rewritten when a line is removed from `data.csv`: every formula below then reads the row under the one it meant, with no error. In a sheet with formulas, delete rows with a tool or the app, or correct the addresses in the same edit. Writing a formula into the CSV is fine (quote the cell when it holds a comma); nothing checks it, so read it back in the app or with a tool.
+
+A **Formula column** (`"type": "formula"` in `sheet.json`: one expression for every row, set in the app) is something else. Its values are never stored and its cells cannot be written; the tools and the command return its results, Files see an empty column.
+
 ## sheet.json
 
 ```json
@@ -68,11 +97,11 @@ Kanban automation (an agent per status, auto-moves, scheduled moves; settings in
 
 **Query/report** — Remote: `find_sheets(workspace)` → `get_sheet(workspace, sheetPath)` for column ids → `query_sheet_rows(workspace, sheetPath, search?, filters?, sort?, startRow?, maxRows?)`. Local: `list_sheets` → `read_sheet(workspace, sheetPath, search?, filters?, sort?, limit?, offset?)`. Filter operators (both servers): `equals | notEquals | contains | greaterThan | greaterThanOrEqual | lessThan | lessThanOrEqual | isEmpty | isNotEmpty`. Filters are ANDed; page on `hasMore`/`totalRows`. Files: parse `data.csv` yourself.
 
-**Bulk-add rows** — `add_sheet_rows(workspace, sheetPath, rows)` where each row is an object keyed by **column id** (e.g. `{ "title": "Acme", "mrr": 99 }`); returned `ids` are the new rows' ids. Files: append CSV lines with an empty `_hnid` cell.
+**Bulk-add rows** — `add_sheet_rows(workspace, sheetPath, rows)` where each row is an object keyed by **column id** (e.g. `{ "title": "Acme", "mrr": 99 }`); returned `ids` are the new rows' ids. A value may be a formula (`"total": "={Price}*{Qty}"`): *Formulas in cells*. Files: append CSV lines with an empty `_hnid` cell.
 
-**Update rows** — `update_sheet_rows(workspace, sheetPath, updates, options)` with `updates` keyed by column id and `options.ids` (row ids from a query — preferred) or `options.where: { column, value }` (case-insensitive equality, updates **every** match). Files: edit the cells, keep `_hnid`.
+**Update rows** — `update_sheet_rows(workspace, sheetPath, updates, options)` with `updates` keyed by column id and `options.ids` (row ids from a query — preferred) or `options.where: { column, value }` (case-insensitive equality on what the cell shows, updates **every** match). Files: edit the cells, keep `_hnid`.
 
-**Delete rows** — `delete_sheet_rows(workspace, sheetPath, ids, confirm: true)` — blocked without `confirm`; ask the user first. Files: remove the CSV lines.
+**Delete rows** — `delete_sheet_rows(workspace, sheetPath, ids, confirm: true)` — blocked without `confirm`; ask the user first. Files: remove the CSV lines. The tools and the command keep the formulas in the other rows right; a hand edit of the CSV does not (*Formulas in cells*).
 
 **Create a sheet** — `create_sheet(workspace, name, columns, rows?, folderPath?)` with columns like `[{ "name": "Customer" }, { "name": "MRR", "type": "number" }]` — the first entry becomes the title column; seed `rows` may be keyed by column id or name. Fails if the folder already exists. Files: create the folder, write `sheet.json` and a `data.csv` whose header row is the column names (add an empty `_hnid` header as the last column; ids fill in on first sync). **For an HTML tool's records, don't call `create_sheet`** — declare the sheet on the tool (next recipe).
 

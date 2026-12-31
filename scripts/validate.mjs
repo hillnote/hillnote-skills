@@ -18,8 +18,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN_NAME = 'hillnote';
 const MARKETPLACE_NAME = 'hillnote-skills';
 const PLUGIN_DIR = `plugins/${PLUGIN_NAME}`;
-// The Claude directory plugin (Cloud MCP only) and the ChatGPT package, which
-// reuses its skill. See scripts/check-directory-text.mjs and package-openai.sh.
+// The Claude directory plugin (Cloud MCP and the hillnote command) and the
+// ChatGPT package (Cloud MCP only), which shares its guides. See scripts/check-directory-text.mjs and package-openai.sh.
 const OPENAI_DIR = `openai/${PLUGIN_NAME}`;
 const MCP_URL = 'https://hillnote.com/mcp';
 
@@ -126,13 +126,32 @@ if (readJson(`${DIRECTORY_DIR}/.claude-plugin/plugin.json`)?.icon !== './.claude
 }
 
 // The Claude directory plugin must pass the directory's word-matching policy
-// review (no commands, addresses, images…): scripts/check-directory-text.mjs.
-for (const p of checkDirectoryText([DIRECTORY_DIR])) fail(`directory text: ${p}`);
+// review (commands only in two files, no addresses, images…):
+// scripts/check-directory-text.mjs. ChatGPT's SKILL.md allows no commands at all.
+for (const p of checkDirectoryText([DIRECTORY_DIR, `${OPENAI_DIR}/skills`])) fail(`directory text: ${p}`);
+
+// ChatGPT's SKILL.md opens the guides in the directory plugin's folder, and its
+// package leaves command-line.md out: every guide named must exist, and nothing
+// shared may point at that one.
+const COMMAND_GUIDE = 'references/command-line.md';
+const directorySkill = `${DIRECTORY_DIR}/skills/${PLUGIN_NAME}`;
+const guides = readdirSync(abs(`${directorySkill}/references`)).map((n) => `references/${n}`);
+for (const [rel, cloudOnly] of [
+  [`${directorySkill}/SKILL.md`, false],
+  [`${OPENAI_DIR}/skills/${PLUGIN_NAME}/SKILL.md`, true],
+  ...guides.map((g) => [`${directorySkill}/${g}`, g !== COMMAND_GUIDE]),
+]) {
+  if (!existsSync(abs(rel))) { fail(`${rel}: missing`); continue; }
+  for (const [ref] of readFileSync(abs(rel), 'utf8').matchAll(/references\/[a-z-]+\.md/g)) {
+    if (!guides.includes(ref)) fail(`${rel}: ${ref} does not exist`);
+    if (cloudOnly && ref === COMMAND_GUIDE) fail(`${rel}: points at ${ref}, which the ChatGPT package leaves out`);
+  }
+}
 
 // ── 5. Skills ─────────────────────────────────────────────────────────────
 // claude.ai's upload rules (same as skill-creator's quick_validate.py).
 const ALLOWED_KEYS = new Set(['name', 'description', 'license', 'allowed-tools', 'metadata', 'compatibility']);
-const SKILL_ROOTS = [`${PLUGIN_DIR}/skills`, `${DIRECTORY_DIR}/skills`];
+const SKILL_ROOTS = [`${PLUGIN_DIR}/skills`, `${DIRECTORY_DIR}/skills`, `${OPENAI_DIR}/skills`];
 const skillDirs = [];
 for (const root of SKILL_ROOTS) {
   const dirs = existsSync(abs(root))
